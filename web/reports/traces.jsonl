@@ -1,0 +1,3 @@
+{"model_type": "regression", "run_id": "regression_1705123456", "timestamp": "2025-01-13 14:30:56", "rmse": 0.6234, "r2_score": 0.7845, "train_time": 2.34, "n_samples": 1000}
+{"model_type": "classification", "run_id": "classification_1705123567", "timestamp": "2025-01-13 14:32:47", "accuracy": 0.8456, "f1_score": 0.7234, "precision": 0.8012, "recall": 0.6587, "train_time": 1.87, "n_samples": 1000}
+{"model_type": "regression", "run_id": "regression_1705123678", "timestamp": "2025-01-13 15:45:12", "rmse": 0.5987, "r2_score": 0.8123, "train_time": 2.67, "n_samples": 1000}

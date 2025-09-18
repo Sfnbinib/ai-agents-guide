@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-agents-guide"
+version = "0.0.1"
+description = "Практический гайд по созданию и настройке AI-агентов."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "", email = "" }]
+keywords = ["ai", "agents", "llm", "rag", "orchestration"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = ""
+Repository = ""
+
+[tool.setuptools]
+packages = ["ai_agents_guide"]
+package-dir = {"" = "src"}
+
+[tool.ruff]
+line-length = 100
