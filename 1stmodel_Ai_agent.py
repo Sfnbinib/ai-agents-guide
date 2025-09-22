@@ -244,6 +244,7 @@ def main():
         print(f"Report → {rep}")
 
 if __name__ == "__main__":
-    main()сделал
-    
-    
+    main()
+
+
+
