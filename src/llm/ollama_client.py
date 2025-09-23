@@ -1,53 +1,94 @@
+"""
+Ollama client implementation for LLM interface.
+"""
 import os
-import requests
 import json
 import re
-from typing import List, Dict, Any
+import requests
+from typing import List, Dict, Any, Optional
+
 from .base import LLMClient
 
 
-BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-MODEL = os.getenv("OLLAMA_MODEL", "llama3.1")
-TEMP = float(os.getenv("AGENT_TEMPERATURE", "0.2"))
-
-
 class OllamaClient(LLMClient):
-    """Ollama LLM клиент для локальных моделей"""
+    """Ollama client implementation."""
     
-    def _call(self, prompt: str) -> str:
-        """Базовый вызов Ollama API"""
-        payload = {
-            "model": MODEL,
-            "prompt": prompt,
-            "stream": False,
-            "options": {"temperature": TEMP}
-        }
-        
-        r = requests.post(f"{BASE}/api/generate", json=payload, timeout=120)
-        r.raise_for_status()
-        return r.json().get("response", "").strip()
+    def __init__(self):
+        self.base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        self.model = os.getenv("OLLAMA_MODEL", "llama3.1")
+        self.temperature = float(os.getenv("AGENT_TEMPERATURE", "0.2"))
+        self.timeout = 120
+    
+    def _messages_to_prompt(self, messages: List[Dict[str, str]]) -> str:
+        """Convert messages list to a simple prompt format."""
+        prompt_parts = []
+        for msg in messages:
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+            if role == "system":
+                prompt_parts.append(f"System: {content}")
+            elif role == "user":
+                prompt_parts.append(f"User: {content}")
+            elif role == "assistant":
+                prompt_parts.append(f"Assistant: {content}")
+        return "\n\n".join(prompt_parts)
     
     def generate(self, messages: List[Dict[str, str]], **kwargs) -> str:
-        """Генерация текста из сообщений"""
-        text = "\n".join([f"{m['role'].upper()}: {m['content']}" for m in messages])
-        return self._call(text)
-    
-    def generate_json(self, messages: List[Dict[str, str]], schema: Dict[str, Any], **kwargs) -> Dict[str, Any]:
-        """Генерация JSON ответа с валидацией"""
-        guard = "Отвечай СТРОГИМ JSON без текста вокруг."
-        prompt = guard + "\n\n" + "\n".join([f"{m['role'].upper()}: {m['content']}" for m in messages])
+        """Generate text response using Ollama API."""
+        prompt = self._messages_to_prompt(messages)
         
-        out = self._call(prompt)
+        payload = {
+            "model": self.model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {
+                "temperature": self.temperature,
+                **kwargs
+            }
+        }
         
         try:
-            return json.loads(out)
-        except json.JSONDecodeError:
-            # Попытка извлечь JSON из ответа
-            match = re.search(r"\{[\s\S]*\}", out)
-            if match:
-                try:
-                    return json.loads(match.group(0))
-                except json.JSONDecodeError:
-                    pass
+            response = requests.post(
+                f"{self.base_url}/api/generate",
+                json=payload,
+                timeout=self.timeout
+            )
+            response.raise_for_status()
             
-            return {"error": "bad_json", "raw": out[:500]}
+            result = response.json()
+            return result.get("response", "")
+            
+        except requests.exceptions.RequestException as e:
+            raise Exception(f"Ollama API error: {e}")
+        except json.JSONDecodeError as e:
+            raise Exception(f"Failed to parse Ollama response: {e}")
+    
+    def generate_json(self, messages: List[Dict[str, str]], schema: Optional[Dict[str, Any]] = None, **kwargs) -> Dict[str, Any]:
+        """Generate JSON response using Ollama API with JSON parsing."""
+        # Add JSON instruction to the last user message
+        if messages and messages[-1].get("role") == "user":
+            messages[-1]["content"] += "\n\nPlease respond with valid JSON only."
+        
+        response_text = self.generate(messages, **kwargs)
+        
+        # Try to parse JSON directly
+        try:
+            return json.loads(response_text)
+        except json.JSONDecodeError:
+            # Fallback: extract JSON using regex
+            json_patterns = [
+                r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}',  # Simple nested JSON
+                r'```json\s*(\{.*?\})\s*```',         # JSON in code blocks
+                r'```\s*(\{.*?\})\s*```',             # JSON in generic code blocks
+            ]
+            
+            for pattern in json_patterns:
+                matches = re.findall(pattern, response_text, re.DOTALL)
+                for match in matches:
+                    try:
+                        return json.loads(match)
+                    except json.JSONDecodeError:
+                        continue
+            
+            # If no valid JSON found, raise error
+            raise Exception(f"Could not extract valid JSON from response: {response_text}")

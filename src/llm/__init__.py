@@ -1,1 +1,1 @@
-# LLM Adapter Layer
+# LLM module for AI agents
