@@ -1,0 +1,7 @@
+order_id;order_date;status;amount;country;currency
+2001;2025/9/01;paid;1299,50;NL;EUR
+2002;2025-09-01;;250;DE;EUR
+2003;09-02-2025;refunded;abc;NL;EUR
+2004;2025.09.02;PAID;780.00;FR;EUR
+2005;??;paid;120;NL;EUR
+2006;2025-09-03;PIPELINE;;BE;EUR

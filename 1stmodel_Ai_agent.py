@@ -59,16 +59,82 @@ def profile(df: pd.DataFrame, max_card=30) -> Dict[str, Any]:
         info["columns"].append(col)
     return info
 
+def check_ollama_available() -> bool:
+    """Проверяет доступность Ollama"""
+    try:
+        response = requests.get(f"{OLLAMA_URL}/api/version", timeout=5)
+        return response.status_code == 200
+    except:
+        return False
+
+def get_ollama_models() -> List[str]:
+    """Получает список доступных моделей"""
+    try:
+        response = requests.get(f"{OLLAMA_URL}/api/tags", timeout=5)
+        if response.status_code == 200:
+            data = response.json()
+            return [model["name"] for model in data.get("models", [])]
+    except:
+        pass
+    return []
+
 def chat_ollama(messages: List[Dict[str,str]], model=DEFAULT_MODEL, json_mode=False) -> str:
-    url = f"{OLLAMA_URL}/api/chat"
-    payload = {"model": model, "messages": messages}
+    # Проверяем доступность Ollama
+    if not check_ollama_available():
+        print(f"⚠️  Ollama недоступен на {OLLAMA_URL}")
+        print("   Запустите: ollama serve")
+        # Возвращаем mock ответ для демонстрации
+        if json_mode:
+            return '{"plan": [{"op": "strip_whitespace", "columns": ["name", "email"]}, {"op": "fill_na", "params": {"salary": {"strategy": "median"}}}], "explanation": "Демо режим - Ollama недоступен"}'
+        return "Демо режим: Ollama недоступен. Запустите 'ollama serve' для полной функциональности."
+    
+    # Проверяем модель
+    available_models = get_ollama_models()
+    if available_models and model not in available_models:
+        print(f"⚠️  Модель '{model}' не найдена")
+        print(f"   Доступные модели: {available_models}")
+        print(f"   Установите модель: ollama pull {model}")
+        if json_mode:
+            return '{"plan": [{"op": "strip_whitespace", "columns": ["name", "email"]}, {"op": "fill_na", "params": {"salary": {"strategy": "median"}}}], "explanation": "Демо режим - модель не найдена"}'
+        return f"Демо режим: модель '{model}' не найдена. Установите: ollama pull {model}"
+    
+    # Конвертируем messages в простой prompt для /api/generate
+    prompt_parts = []
+    for msg in messages:
+        role = msg.get("role", "user")
+        content = msg.get("content", "")
+        if role == "system":
+            prompt_parts.append(f"System: {content}")
+        elif role == "user":
+            prompt_parts.append(f"User: {content}")
+        elif role == "assistant":
+            prompt_parts.append(f"Assistant: {content}")
+    
+    prompt = "\n\n".join(prompt_parts)
+    
+    url = f"{OLLAMA_URL}/api/generate"
+    payload = {
+        "model": model,
+        "prompt": prompt,
+        "stream": False
+    }
     if json_mode:
-        # просим JSON — многие модели поддерживают "format":"json"
-        payload["format"] = "json"
-    r = requests.post(url, json=payload, timeout=600)
-    r.raise_for_status()
-    data = r.json()
-    return data["message"]["content"]
+        prompt += "\n\nPlease respond with valid JSON only."
+        payload["prompt"] = prompt
+    
+    try:
+        r = requests.post(url, json=payload, timeout=120)
+        r.raise_for_status()
+        data = r.json()
+        return data["response"]
+    except requests.exceptions.HTTPError as e:
+        if "404" in str(e):
+            print(f"⚠️  Модель '{model}' не найдена на сервере")
+            print(f"   Установите: ollama pull {model}")
+            if json_mode:
+                return '{"plan": [{"op": "strip_whitespace", "columns": ["name", "email"]}, {"op": "fill_na", "params": {"salary": {"strategy": "median"}}}], "explanation": "Демо режим - модель не найдена"}'
+            return f"Демо режим: модель '{model}' не найдена"
+        raise
 
 ALLOWED_OPS = {
     "strip_whitespace",      # обрезать пробелы по краям строк
@@ -189,7 +255,7 @@ def apply_steps(df: pd.DataFrame, plan: Dict[str, Any]) -> pd.DataFrame:
 def basic_report(df: pd.DataFrame, out_path="report.txt"):
     lines = []
     lines.append(f"Rows: {len(df)}, Columns: {len(df.columns)}\n")
-    desc = df.describe(include="all", datetime_is_numeric=True).transpose()
+    desc = df.describe(include="all").transpose()
     lines.append("=== Describe ===")
     lines.append(desc.to_string())
     # корреляции по числам
@@ -245,7 +311,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
-

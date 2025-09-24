@@ -1,0 +1,9 @@
+id,name,email,age,salary,department,hire_date,status
+1,John Doe,john@company.com,28,55000,IT,2023-01-15,active
+2,Jane Smith,jane@company,30,60000,Finance,2023/02/20,ACTIVE
+3,Bob Johnson,,35,,IT,2023-03-10,inactive
+4,Alice Brown,alice@test.com,25,50000,,2023-04-05,active
+5,Charlie Wilson,charlie@company.com,32,65000,Finance,invalid_date,suspended
+6,Diana Prince,diana@company.com,29,58000,HR,2023-06-12,active
+7,Eve Adams,eve@,33,70000,IT,2023-07-08,
+8,Frank Miller,frank@company.com,31,62000,Finance,2023-08-15,active

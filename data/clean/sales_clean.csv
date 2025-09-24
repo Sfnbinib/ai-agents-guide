@@ -1,0 +1,7 @@
+order_id,order_date,status,amount,country
+1001,2025-09-01,paid,1299.50,NL
+1002,2025-09-01,paid,250.00,DE
+1003,2025-09-02,refunded,99.99,NL
+1004,2025-09-02,paid,780.00,FR
+1005,2025-09-03,paid,120.00,NL
+1006,2025-09-03,pipeline,0.00,BE
