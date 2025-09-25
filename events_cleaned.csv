@@ -1,0 +1,4 @@
+ts,user,event,user_id,amount,currency,timestamp,id,evt
+2025/09/01 10:15,u200,signup,nan,nan,nan,nan,nan,nan
+None,nan,purchase,u201,250,EUR,nan,nan,nan
+nan,nan,nan,nan,abc,nan,2025-09-02T08:00:00Z,u202,refund

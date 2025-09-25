@@ -5,6 +5,14 @@ import numpy as np
 import requests
 warnings.filterwarnings("ignore")
 
+# Load .env file if it exists
+env_path = pathlib.Path(__file__).parent / ".env"
+if env_path.exists():
+    for line in env_path.read_text().splitlines():
+        if "=" in line and not line.strip().startswith("#"):
+            key, value = line.split("=", 1)
+            os.environ[key.strip()] = value.strip()
+
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "gemma3:4b")  # поменяй на свою из списка
 
@@ -20,6 +28,19 @@ def read_table(path: str) -> pd.DataFrame:
         return pd.read_parquet(p)
     if p.suffix.lower() in [".xlsx", ".xls"]:
         return pd.read_excel(p)
+    if p.suffix.lower() in [".jsonl", ".ndjson"]:
+        import json
+        lines = []
+        with open(p, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    try:
+                        lines.append(json.loads(line))
+                    except json.JSONDecodeError:
+                        # Skip malformed JSON lines
+                        continue
+        return pd.DataFrame(lines)
     raise ValueError(f"Unsupported format: {p.suffix}")
 
 def save_table(df: pd.DataFrame, path: str):
@@ -41,7 +62,7 @@ def profile(df: pd.DataFrame, max_card=30) -> Dict[str, Any]:
     info = {
         "shape": list(df.shape),
         "columns": [],
-        "sample_head": df.head(5).to_dict(orient="records")
+        "sample_head": df.head(5).astype(str).to_dict(orient="records")
     }
     for c in df.columns:
         s = df[c]
@@ -53,7 +74,9 @@ def profile(df: pd.DataFrame, max_card=30) -> Dict[str, Any]:
         }
         # частоты категорий, если немного уникальных
         if s.nunique(dropna=True) <= max_card:
-            col["top_values"] = s.value_counts(dropna=False).head(10).to_dict()
+            top_values = s.value_counts(dropna=False).head(10)
+            # Convert index to string to avoid JSON serialization issues
+            col["top_values"] = {str(k): int(v) for k, v in top_values.items()}
         # попытка распознать даты
         col["looks_like_date"] = bool(re.search(r"date|time|timestamp|dt|_at$", c, re.I))
         info["columns"].append(col)
@@ -311,3 +334,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
+
