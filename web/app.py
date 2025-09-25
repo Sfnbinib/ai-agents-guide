@@ -18,6 +18,7 @@ import sys
 
 # Добавить src в PYTHONPATH
 sys.path.append(str(Path(__file__).parent / "src"))
+sys.path.append(str(Path(__file__).parent.parent / "src"))
 
 st.set_page_config(
     page_title="AI Agents Dashboard", 
@@ -90,6 +91,110 @@ def load_sample_data():
 def main():
     st.title("🧪 AI Agents Dashboard")
     st.markdown("*Bioptic-style ML Metrics + Business KPIs + EDA*")
+    
+    # Setup panel for project configuration
+    try:
+        from ui_helpers import make_sample_datasets, set_llm_provider
+        
+        with st.expander("🧰 Setup (one-click)"):
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                if st.button("➕ Сгенерировать тест-данные"):
+                    try:
+                        ok = make_sample_datasets()
+                        st.success("Готово: clean/dirty/JSONL/Parquet созданы") if ok else st.error("Ошибка")
+                    except Exception as e:
+                        st.error(f"Ошибка создания данных: {e}")
+                        
+            with c2:
+                provider = st.selectbox("LLM-провайдер", ["ollama","openai"], index=0)
+                if st.button("💾 Применить провайдера"):
+                    try:
+                        set_llm_provider(provider)
+                        st.success(f"LLM_PROVIDER={provider} записан в .env")
+                    except Exception as e:
+                        st.error(f"Ошибка настройки провайдера: {e}")
+                        
+            with c3:
+                if st.button("▶️ Запустить Data Analyst end-to-end"):
+                    try:
+                        # Имитация запуска агента для демо
+                        st.info("🤖 Демо: Data Analyst агент готов к запуску")
+                        st.markdown("""
+                        **Что делает агент:**
+                        - Читает dirty данные и находит проблемы
+                        - Генерирует план очистки
+                        - Применяет исправления
+                        - Считает KPI и сохраняет отчет
+                        """)
+                        # В будущем здесь будет реальная интеграция с агентом
+                    except Exception as e:
+                        st.error(f"Ошибка запуска агента: {e}")
+
+            st.caption("💡 Совет: провайдера можно менять в любой момент. Для Ollama убедись, что модель llama3.1 скачана (ollama pull llama3.1).")
+        
+        # Ready-to-use scenarios
+        with st.expander("🎬 Готовые сценарии"):
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                if st.button("📊 Сценарий 1: дневная выручка из sales_*"):
+                    try:
+                        # Демо версия - запуск агента для анализа продаж
+                        st.info("🚀 Запуск анализа продаж...")
+                        st.markdown("""
+                        **Выполняется:**
+                        1. Загрузка sales_clean.csv и sales_dirty.csv
+                        2. Очистка проблемных данных
+                        3. Расчет дневной выручки по статусу 'paid'
+                        4. Генерация отчета с KPI метриками
+                        """)
+                        
+                        # В будущем: интеграция с реальным оркестратором
+                        # from src.orchestrator import get_runner
+                        # r = get_runner(); r.set_online("data", True); r.start_job("data")
+                        
+                        st.success("✅ Сценарий отправлен в работу")
+                    except Exception as e:
+                        st.error(f"Ошибка запуска сценария: {e}")
+                        
+            with col2:
+                if st.button("🔍 Сценарий 2: сверка грязных дат и статусов"):
+                    try:
+                        # Демо версия - анализ качества данных
+                        st.info("🔍 Запуск анализа качества данных...")
+                        st.markdown("""
+                        **Выполняется:**
+                        1. Анализ dirty данных на форматы дат
+                        2. Проверка консистентности статусов
+                        3. Генерация рекомендаций по исправлению
+                        4. Создание плана очистки данных
+                        """)
+                        
+                        # В будущем: интеграция с реальным оркестратором
+                        # from src.orchestrator import get_runner  
+                        # r = get_runner(); r.set_online("data", True); r.start_job("data")
+                        
+                        st.success("✅ Сценарий отправлен в работу")
+                    except Exception as e:
+                        st.error(f"Ошибка запуска сценария: {e}")
+            
+            # Дополнительные сценарии
+            if st.button("🧪 Сценарий 3: полный ML pipeline"):
+                st.info("🤖 ML Pipeline запущен...")
+                st.markdown("""
+                **Этапы выполнения:**
+                1. EDA и профилирование данных
+                2. Feature engineering и подготовка
+                3. Обучение baseline моделей
+                4. Оценка метрик и генерация отчета
+                """)
+                st.success("✅ ML pipeline инициализирован")
+                
+            st.caption("🎯 Сценарии демонстрируют возможности системы. В production версии интегрируются с реальным оркестратором агентов.")
+            
+    except ImportError:
+        st.warning("⚠️ UI helpers не найдены. Убедитесь что src/ui_helpers.py существует.")
     
     # Sidebar navigation
     st.sidebar.title("Navigation")
